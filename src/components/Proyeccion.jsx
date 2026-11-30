@@ -2,7 +2,7 @@ import { useState } from "react";
 import { money, plural, partesDiferido } from "../format.js";
 import { nombreServicio } from "../servicios.js";
 import { mesActual, mesesDesdeHoy, nombreMes, nombreMesCorto } from "../meses.js";
-import { faseDinero, mesCobrado } from "../dinero.js";
+import { faseDinero, mesCobrado, saldoDe, montoCobrado } from "../dinero.js";
 
 /*
   Reporte financiero por etapa + proyección por mes (como la hoja).
@@ -32,28 +32,37 @@ const GRUPOS = [
   { id: "proyeccion",  titulo: "Proyección / con certidumbre de autorización", min: 1,  max: 16 }
 ];
 
-// Ya cobrado: proyecto cerrado (el dinero ya entró).
-const esCobrado = p => p.resultado === "cerrado";
+// Etapa de dinero igual que en los KPIs: se usa faseDinero() (que respeta las
+// banderas "facturado/pagado por adelantado"), no el paso crudo. Las etapas
+// tempranas (faseDinero = null) se separan por paso en Autorizado / Proyección.
+const esCobrado = p => faseDinero(p) === "cobrado";
 
-// Etapa de un proyecto por su paso (cerrado => Cobrado).
 const grupoDe = p => {
-  if (esCobrado(p)) return GRUPOS[0];
+  const f = faseDinero(p);
+  if (f === "cobrado") return GRUPOS[0];
+  if (f === "facturado") return GRUPOS[1];
+  if (f === "porfacturar") return GRUPOS[2];
   const n = +(p && p.paso) || 1;
-  return GRUPOS.find(g => n >= g.min && n <= g.max) || GRUPOS[GRUPOS.length - 1];
+  return n >= 17 ? GRUPOS[3] : GRUPOS[4]; // autorizado (17-22) / proyección (1-16)
 };
 
-// Mes en que cae el dinero del proyecto (AAAAMM) o null (cobro en un solo pago).
+// Dinero del proyecto, MISMO criterio que los KPIs:
+//   cobrado  -> montoCobrado (saldo que ya entró)
+//   el resto -> saldoDe (monto menos anticipo ya pagado)
+const dineroDe = p => (esCobrado(p) ? montoCobrado(p) : saldoDe(p));
+
+// Mes en que cae el dinero del proyecto (AAAAMM) o null (sin fecha).
 const mesDe = p => {
+  if (esCobrado(p)) return mesCobrado(p) || p.cobroMes || mesActual();
   if (p.cobroMes) return p.cobroMes;
-  if (p.resultado === "cerrado") return mesActual();
   return null;
 };
 
 // Pagos (cobros) de un proyecto: lista de { mes, monto }.
-// - Normal: un solo cobro con el monto completo en su mes tentativo.
-// - Diferido: el monto se divide en partes iguales y una cae en cada mes elegido.
+// - Normal: un solo cobro con el saldo completo en su mes tentativo.
+// - Diferido: el saldo se divide (iguales o por %) y cae en cada mes elegido.
 const cobrosDe = p => {
-  const monto = +p.monto || 0;
+  const monto = dineroDe(p);
   if (p.diferido && (p.pagosMeses || []).some(Boolean)) return partesDiferido(p, monto);
   return [{ mes: mesDe(p), monto }];
 };
@@ -71,7 +80,7 @@ export default function Proyeccion({ items, onAbrir }) {
   const MES = mesActual();
   const cobradosHist = baseTodo
     .filter(p => faseDinero(p) === "cobrado" && mesCobrado(p) && mesCobrado(p) < MES)
-    .sort((a, b) => (mesCobrado(b) - mesCobrado(a)) || ((+b.monto || 0) - (+a.monto || 0)));
+    .sort((a, b) => (mesCobrado(b) - mesCobrado(a)) || (dineroDe(b) - dineroDe(a)));
   const histIds = new Set(cobradosHist.map(p => p.id));
   const base = baseTodo.filter(p => !histIds.has(p.id));
 
@@ -101,7 +110,7 @@ export default function Proyeccion({ items, onAbrir }) {
     return cols.includes(mp) ? mp : "post";
   };
 
-  const sumaMonto = l => l.reduce((a, p) => a + (+p.monto || 0), 0);
+  const sumaMonto = l => l.reduce((a, p) => a + dineroDe(p), 0);
   // Monto de un proyecto que cae en una columna (suma los pagos que caen ahí).
   const montoEnCol = (p, colKey) =>
     cobrosDe(p).reduce((a, c) => a + (columnaMes(c.mes) === colKey ? c.monto : 0), 0);
@@ -238,7 +247,7 @@ export default function Proyeccion({ items, onAbrir }) {
 
       {/* Detalle por etapa */}
       {GRUPOS.map(g => {
-        const l = [...porGrupo[g.id]].sort((a, b) => (+b.monto || 0) - (+a.monto || 0));
+        const l = [...porGrupo[g.id]].sort((a, b) => dineroDe(b) - dineroDe(a));
         return (
           <section className="proy-grupo" key={g.id}>
             <header className="proy-h">
@@ -269,7 +278,7 @@ export default function Proyeccion({ items, onAbrir }) {
                           ? (p.pagosMeses || []).filter(Boolean).map(nombreMes).join(" · ")
                           : nombreMes(mesDe(p))}
                       </td>
-                      <td className="num">{+p.monto ? money(p.monto) : "—"}</td>
+                      <td className="num">{dineroDe(p) ? money(dineroDe(p)) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -310,7 +319,7 @@ export default function Proyeccion({ items, onAbrir }) {
                   <td>{p.nombre} <span className="tag pagado">Cobrado</span></td>
                   <td>{p.cliente}</td>
                   <td>{nombreServicio(p.tipo) || "—"}</td>
-                  <td className="num">{+p.monto ? money(p.monto) : "—"}</td>
+                  <td className="num">{dineroDe(p) ? money(dineroDe(p)) : "—"}</td>
                 </tr>
               ))}
             </tbody>

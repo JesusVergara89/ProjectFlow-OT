@@ -43,7 +43,7 @@ export function saldoDe(p) {
 // Mes (AAAAMM) en que entró el dinero. 0 si no aplica.
 export function mesCobrado(p) {
   if (faseDinero(p) !== "cobrado") return 0;
-  if (p.pagado && +p.pagadoMes) return +p.pagadoMes; // prepago: el mes en que se marcó
+  if (+p.pagadoMes) return +p.pagadoMes; // mes manual (súper admin): manda siempre
   const h = p.historial || [];
   for (let i = h.length - 1; i >= 0; i--) {
     if (h[i].p === 40 && h[i].f) return mesDeISO(h[i].f); // completó el 40 -> entró al 41

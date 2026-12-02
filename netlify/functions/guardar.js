@@ -115,14 +115,12 @@ export default async function handler(req) {
     p.anticipoPagado = accion === "crear" ? false : Boolean(previo?.anticipo_pagado);
   }
 
-  // El MES del pago en el pasado (backdate) solo lo fija el SÚPER ADMIN.
-  // Para cualquier otro, el pago cae en el mes en curso (o conserva el previo).
+  // El MES del cobro solo lo fija/cambia el SÚPER ADMIN (puede backdatar).
+  // Para cualquier otro: si ya hay un mes fijado (override del súper admin) se
+  // CONSERVA; si no, un prepago cae en el mes en curso.
   if (!esSuperAdmin(sesion.usuario)) {
-    if (p.pagado) {
-      p.pagadoMes = (+previo?.pagado_mes || 0) || mesActualMx();
-    } else {
-      p.pagadoMes = null;
-    }
+    const prev = +previo?.pagado_mes || 0;
+    p.pagadoMes = prev ? prev : (p.pagado ? mesActualMx() : null);
   }
 
   // La programación del servicio (fechas, responsable, apoyo) solo la cambia Leonardo o el admin.

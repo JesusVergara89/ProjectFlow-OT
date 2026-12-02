@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { FASES, PASOS } from "../flow.js";
 import { fecha, hora, money, repartirMonto, repartirPorc } from "../format.js";
 import { paso, prioDe, PRIO, RES, dias, detenido, diasTxt, avanzar, deshacer } from "../reglas.js";
-import { puedeConPaso, etiquetaPermiso, PASO_ASIGNA_REPORTE, REPORTE_ASIGNABLES } from "../permisos.js";
+import { puedeConPaso, etiquetaPermiso, PASO_ASIGNA_REPORTE, REPORTE_ASIGNABLES, esSuperAdmin } from "../permisos.js";
 import { SERVICIOS, AREAS, servicioDe, nombreArea, PERSONAL_SERVICIO } from "../servicios.js";
 import { sesion } from "../auth.js";
 import { subirImagen } from "../db.js";
-import { mesesDesdeHoy, nombreMes, mesActual } from "../meses.js";
+import { mesesDesdeHoy, mesesAtras, nombreMes, mesActual } from "../meses.js";
 import { faseDinero, ETIQUETA_FASE } from "../dinero.js";
 
 const OPCIONES_MES = mesesDesdeHoy(18); // mes en curso + 17 siguientes
+const MESES_PAGO = mesesAtras(12);      // mes en curso + 11 anteriores (para pagos retroactivos)
 
 /** Lee un archivo como data URL (base64). */
 function leerArchivo(file) {
@@ -231,6 +232,7 @@ export default function Panel({ p, onGuardar, onEliminar, onCerrar, soySuper = f
   // Yuli, Leonardo y el admin pueden marcar "pagado por adelantado".
   const fd = faseDinero(p); // estado de dinero automático por fase
   const puedeMarcarPagado = esPoderTotal || usuarioLower === "yuli";
+  const esSuper = esSuperAdmin(yo.usuario); // solo el súper admin ve/edita el mes de pago retroactivo
   const puedeMarcarFacturado = esPoderTotal || usuarioLower === "yuli" || usuarioLower === "lupita";
   const esPaso10 = !cerrado && pa.n === 10;
   const paso10Valido = !!img && enviado && !subiendo;
@@ -638,6 +640,27 @@ export default function Panel({ p, onGuardar, onEliminar, onCerrar, soySuper = f
                 />
                 <span>Pagado por adelantado (el dinero entró antes de su fase). Fuerza el estado a «Cobrado» y suma a «Cobrado» del mes.</span>
               </label>
+            )}
+            {esSuper && p.pagado && (
+              <div className="campo full">
+                <label htmlFor="d-mes-pago">Mes en que se pagó (puede ser un mes pasado) · solo súper admin</label>
+                <select
+                  id="d-mes-pago"
+                  value={p.pagadoMes || mesActual()}
+                  onChange={e => onGuardar({ ...p, pagadoMes: +e.target.value || mesActual() })}
+                >
+                  {(() => {
+                    const base = MESES_PAGO.includes(p.pagadoMes) || !p.pagadoMes
+                      ? MESES_PAGO
+                      : [p.pagadoMes, ...MESES_PAGO];
+                    return base.map(ym => <option key={ym} value={ym}>{nombreMes(ym)}</option>);
+                  })()}
+                </select>
+                <p className="sig">
+                  Este pago cuenta en «Cobrado» de {nombreMes(p.pagadoMes || mesActual())}.
+                  Si ese mes ya está cerrado, hay que recalcular su cierre (ver nota).
+                </p>
+              </div>
             )}
             <label className={"chk full" + (puedoEditar ? "" : " chk-off")}>
               <input

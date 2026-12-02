@@ -1,7 +1,13 @@
 import {
   json, usuarioDe, sbLeerProyecto, sbUpsertProyecto, sbInsertarBitacora
 } from "./_lib/util.js";
-import { puedeConPaso, etiquetaPermiso } from "../../src/permisos.js";
+import { puedeConPaso, etiquetaPermiso, esSuperAdmin } from "../../src/permisos.js";
+
+// Mes AAAAMM en horario de México (UTC-6).
+function mesActualMx() {
+  const d = new Date(Date.now() - 6 * 3600e3);
+  return d.getUTCFullYear() * 100 + (d.getUTCMonth() + 1);
+}
 
 // app -> columnas de la tabla
 const aDb = p => ({
@@ -107,6 +113,16 @@ export default async function handler(req) {
     p.pagado = accion === "crear" ? false : Boolean(previo?.pagado);
     // "Anticipo pagado" (que el anticipo realmente entró) solo lo cambia Yuli/admin/Leonardo.
     p.anticipoPagado = accion === "crear" ? false : Boolean(previo?.anticipo_pagado);
+  }
+
+  // El MES del pago en el pasado (backdate) solo lo fija el SÚPER ADMIN.
+  // Para cualquier otro, el pago cae en el mes en curso (o conserva el previo).
+  if (!esSuperAdmin(sesion.usuario)) {
+    if (p.pagado) {
+      p.pagadoMes = (+previo?.pagado_mes || 0) || mesActualMx();
+    } else {
+      p.pagadoMes = null;
+    }
   }
 
   // La programación del servicio (fechas, responsable, apoyo) solo la cambia Leonardo o el admin.

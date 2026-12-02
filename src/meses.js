@@ -42,3 +42,17 @@ export function mesesDesdeHoy(n = 12) {
   }
   return out;
 }
+
+// Meses hacia ATRÁS: mes en curso + (n-1) anteriores, del más reciente al más viejo.
+// Útil para registrar un pago en un mes pasado (ej. un cobro que entró en noviembre).
+export function mesesAtras(n = 12) {
+  const base = mesActual();
+  let y = Math.floor(base / 100), m = base % 100;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push(y * 100 + m);
+    m--;
+    if (m < 1) { m = 12; y--; }
+  }
+  return out;
+}

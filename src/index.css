@@ -925,3 +925,7 @@ td.ok{color:var(--ok)}td.bajo{color:var(--crit)}
 .en-linea-estado{margin:0;font-size:14px;color:var(--fg);display:flex;align-items:center;justify-content:center;gap:8px}
 .en-linea-estado .ee-emoji{font-size:26px}
 .en-linea-estado.sin{color:var(--muted)}
+
+/* Botón de súper admin para recalcular el cierre de un mes */
+.c-recalc{margin-top:6px;background:none;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:11px;padding:3px 8px;cursor:pointer}
+.c-recalc:hover{border-color:var(--accent);color:var(--accent)}

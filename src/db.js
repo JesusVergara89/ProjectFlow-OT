@@ -228,6 +228,14 @@ export async function asegurarCierres() {
   }
 }
 
+// Recalcula (sobrescribe) la foto de un mes YA cerrado. Solo súper admin.
+// Devuelve la lista actualizada de cierres.
+export async function recalcularCierre(mes) {
+  if (esDemo()) return clona(CIERRES_DEMO);
+  const r = await api("cierres", { recalcular: +mes || 0 });
+  return r.cierres || [];
+}
+
 // --- Análisis con IA (manda las métricas, regresa el texto) ---
 export async function analizarIA(metricas) {
   if (esDemo()) {

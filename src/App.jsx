@@ -3,7 +3,7 @@ import { useProyectos } from "./useProyectos.js";
 import { filtrar } from "./reglas.js";
 import { sesion as leerSesion, salir, esDemo } from "./auth.js";
 import { esSuperAdmin } from "./permisos.js";
-import { leerMarcasSuper, guardarMarcaSuper, borrarMarcaSuper, leerCierres, asegurarCierres, leerMensajes } from "./db.js";
+import { leerMarcasSuper, guardarMarcaSuper, borrarMarcaSuper, leerCierres, asegurarCierres, recalcularCierre, leerMensajes } from "./db.js";
 import Kpis from "./components/Kpis.jsx";
 import Filtros from "./components/Filtros.jsx";
 import Tablero from "./components/Tablero.jsx";
@@ -346,6 +346,14 @@ function Tablas({ usuario, onSalir }) {
         items={items}
         cierres={cierres}
         onVerAnticipos={verAnticipos}
+        onRecalcularCierre={async (mes) => {
+          try {
+            const c = await recalcularCierre(mes);
+            if (c && c.length) setCierres(c);
+          } catch (e) {
+            alert("No se pudo recalcular el cierre: " + (e?.message || e));
+          }
+        }}
         soloDetenidos={filtros.detenidos}
         onToggleDetenidos={() =>
           setFiltro({

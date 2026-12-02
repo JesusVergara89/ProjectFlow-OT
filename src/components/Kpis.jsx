@@ -2,9 +2,12 @@ import { money, plural } from "../format.js";
 import { paso, detenido } from "../reglas.js";
 import { mesActual, nombreMes, nombreMesCorto } from "../meses.js";
 import { totalesDelMes, totalesVivos } from "../dinero.js";
+import { sesion } from "../auth.js";
+import { esSuperAdmin } from "../permisos.js";
 import EnLinea from "./EnLinea.jsx";
 
-export default function Kpis({ items, soloDetenidos, onToggleDetenidos, onVerAnticipos, cierres = [] }) {
+export default function Kpis({ items, soloDetenidos, onToggleDetenidos, onVerAnticipos, onRecalcularCierre, cierres = [] }) {
+  const esSuper = esSuperAdmin((sesion() || {}).usuario);
   const vivos = items.filter(p => !p.archivado);
   const act = vivos.filter(p => p.estado === "activo");
   const cerrados = vivos.length - act.length;
@@ -101,6 +104,14 @@ export default function Kpis({ items, soloDetenidos, onToggleDetenidos, onVerAnt
                 <span className="c-mes">{nombreMesCorto(h.mes)}</span>
                 <span className="c-tot">{money(h.total)}</span>
                 <span className="c-br">Cobrado {money(h.cobrado)} · Anticipos {money(h.anticipos)}</span>
+                {esSuper && onRecalcularCierre && (
+                  <button
+                    type="button"
+                    className="c-recalc"
+                    title={"Recalcular el cierre de " + nombreMes(h.mes) + " con los datos actuales"}
+                    onClick={() => { if (confirm("¿Recalcular el cierre de " + nombreMes(h.mes) + " con los datos actuales?")) onRecalcularCierre(h.mes); }}
+                  >↻ Recalcular</button>
+                )}
               </div>
             ))}
           </div>

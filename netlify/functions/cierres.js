@@ -1,5 +1,6 @@
 import { json, usuarioDe, sbLeerProyectos, sbLeerCierres, sbUpsertCierre } from "./_lib/util.js";
 import { totalesDelMes, mesesConDinero } from "../../src/dinero.js";
+import { esSuperAdmin } from "../../src/permisos.js";
 
 // Congela (si falta) la "foto" de dinero de cada mes YA TERMINADO y devuelve
 // todas las fotos. Idempotente: nunca recalcula un mes que ya tiene foto, así
@@ -36,6 +37,8 @@ export default async function handler(req) {
   const sesion = usuarioDe(req);
   if (!sesion) return json({ error: "Sesión no válida o expirada" }, 401);
 
+  const body = await req.json().catch(() => ({}));
+
   let proyectos, cierres;
   try {
     [proyectos, cierres] = await Promise.all([sbLeerProyectos(), sbLeerCierres()]);
@@ -45,6 +48,28 @@ export default async function handler(req) {
 
   const lista = (proyectos || []).map(aDinero);
   const actual = mesActualMx();
+
+  const fotoDeMes = t => ({
+    cobrado: t.cobrado, pagado: t.cobrado, anticipos: t.anticipos, total: t.total,
+    cobrado_num: t.cobradoNum, pagado_num: t.cobradoNum, anticipo_num: t.anticipoNum,
+    creado: new Date().toISOString()
+  });
+
+  // RECALCULAR un mes ya cerrado (overwrite). Solo súper admin.
+  const recalc = Number(body.recalcular) || 0;
+  if (recalc) {
+    if (!esSuperAdmin(sesion.usuario)) return json({ error: "Solo el súper admin puede recalcular un cierre." }, 403);
+    if (recalc >= actual) return json({ error: "El mes en curso no se congela; se ve en vivo." }, 400);
+    try {
+      const t = totalesDelMes(lista, recalc);
+      await sbUpsertCierre({ mes: recalc, ...fotoDeMes(t) });
+      const todas = await sbLeerCierres();
+      return json({ ok: true, recalculado: recalc, total: t.total, cierres: todas || [] });
+    } catch (e) {
+      return json({ error: e.message }, 502);
+    }
+  }
+
   const yaFoto = new Set((cierres || []).map(c => Number(c.mes)));
 
   // Meses con dinero, EXCLUYENDO el mes en curso (ese va en vivo).

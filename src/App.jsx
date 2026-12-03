@@ -137,6 +137,7 @@ function Tablas({ usuario, onSalir }) {
     paso: null,
     detenidos: false,
     anticipo: false,
+    cobradoMes: null,
   };
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
 
@@ -184,6 +185,7 @@ function Tablas({ usuario, onSalir }) {
       // Filtro "con anticipo": muestra TODOS los que tienen anticipo (pagado o no,
       // activos, cerrados o archivados). filtrar() luego los acota a anticipo > 0.
       if (filtros.anticipo) return true;
+      if (filtros.cobradoMes) return true;
       if (vista === "lista") {
         if (filtros.estado === "archivados") return p.archivado;
         if (p.archivado) return false;

@@ -1,6 +1,6 @@
 import { PASOS } from "./flow.js";
 import { norm } from "./format.js";
-import { faseDinero } from "./dinero.js";
+import { faseDinero, mesCobrado } from "./dinero.js";
 import { mesActual } from "./meses.js";
 import { areaDe, COMERCIAL } from "./servicios.js";
 import { REPORTE_EQUIPO } from "./permisos.js";
@@ -250,6 +250,7 @@ export function filtrar(lista, f) {
       (!f.prio || prioDe(p) === f.prio) &&
       (!f.dinero || faseDinero(p) === f.dinero) &&
       (!f.anticipo || ((+p.anticipo || 0) > 0 && faseDinero(p) !== "cobrado" && (+p.anticipoMes || 0) === mesActual())) &&
+      (!f.cobradoMes || (faseDinero(p) === "cobrado" && mesCobrado(p) === f.cobradoMes)) &&
       (!f.reporte || (f.reporte === "si" ? !!p.reporteEnviado : !p.reporteEnviado)) &&
       (!f.paso || p.paso === f.paso) &&
       (!f.detenidos || detenido(p))

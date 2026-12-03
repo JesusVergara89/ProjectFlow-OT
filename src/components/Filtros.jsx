@@ -1,10 +1,13 @@
 import { PASOS } from "../flow.js";
 import { AREAS, SERVICIOS } from "../servicios.js";
+import { mesesAtras, nombreMes } from "../meses.js";
+
+const MESES_COBRO = mesesAtras(12);
 
 // ¿Hay algún filtro activo (además de la búsqueda de texto y el estado)?
 function hayFiltros(f) {
   return Boolean(
-    f.resp || f.area || f.tipo || f.cliente || f.prio || f.dinero || f.reporte || f.paso || f.detenidos || f.anticipo
+    f.resp || f.area || f.tipo || f.cliente || f.prio || f.dinero || f.reporte || f.paso || f.detenidos || f.anticipo || f.cobradoMes
   );
 }
 
@@ -63,6 +66,11 @@ export default function Filtros({ filtros, setFiltro, limpiar, vista, responsabl
         <option value="facturado">Facturado (39–40)</option>
         <option value="cobrado">Cobrado (41–42)</option>
       </select>
+      <label className="sr" htmlFor="f-cobrado-mes">Cobrados en el mes</label>
+      <select id="f-cobrado-mes" value={filtros.cobradoMes || ""} onChange={e => setFiltro({ cobradoMes: +e.target.value || null })}>
+        <option value="">Cobrados en: cualquier mes</option>
+        {MESES_COBRO.map(ym => <option key={ym} value={ym}>Cobrados en {nombreMes(ym)}</option>)}
+      </select>
       <label className="sr" htmlFor="f-reporte">Reporte</label>
       <select id="f-reporte" value={filtros.reporte || ""} onChange={e => setFiltro({ reporte: e.target.value })}>
         <option value="">Reporte: todos</option>
@@ -96,6 +104,11 @@ export default function Filtros({ filtros, setFiltro, limpiar, vista, responsabl
       {filtros.anticipo && (
         <button type="button" className="chip" onClick={() => setFiltro({ anticipo: false })}>
           Con anticipo ✕
+        </button>
+      )}
+      {filtros.cobradoMes && (
+        <button type="button" className="chip" onClick={() => setFiltro({ cobradoMes: null })}>
+          Cobrados en {nombreMes(filtros.cobradoMes)} ✕
         </button>
       )}
       {hayFiltros(filtros) && (

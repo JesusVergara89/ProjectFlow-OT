@@ -641,9 +641,9 @@ export default function Panel({ p, onGuardar, onEliminar, onCerrar, soySuper = f
                 <span>Pagado por adelantado (el dinero entró antes de su fase). Fuerza el estado a «Cobrado» y suma a «Cobrado» del mes.</span>
               </label>
             )}
-            {esSuper && fd === "cobrado" && (
+            {esSuper && (
               <div className="campo full">
-                <label htmlFor="d-mes-pago">Mes en que se cobró (corrige el mes del dinero) · solo súper admin</label>
+                <label htmlFor="d-mes-pago">Mes en que se marcó como pagado · solo súper admin</label>
                 <select
                   id="d-mes-pago"
                   value={p.pagadoMes || mesCobrado(p) || mesActual()}
@@ -656,8 +656,9 @@ export default function Panel({ p, onGuardar, onEliminar, onCerrar, soySuper = f
                   })()}
                 </select>
                 <p className="sig">
-                  Este cobro cuenta en «Cobrado» de <b>{nombreMes(p.pagadoMes || mesCobrado(p) || mesActual())}</b>.
-                  Si ese mes ya está cerrado, usa «↻ Recalcular» en ese mes (abajo en los KPIs).
+                  {fd === "cobrado"
+                    ? <>Este cobro cuenta en «Cobrado» de <b>{nombreMes(p.pagadoMes || mesCobrado(p) || mesActual())}</b>. Si ese mes ya está cerrado, usa «↻ Recalcular» en ese mes (abajo en los KPIs).</>
+                    : <>El proyecto aún no está en «Cobrado», así que este mes queda <b>guardado</b> y tomará efecto cuando se marque como pagado/cobrado.</>}
                 </p>
               </div>
             )}

@@ -31,6 +31,7 @@ const aApp = r => ({
   id: r.id,
   nombre: r.nombre,
   cliente: r.cliente,
+  archivado: !!r.archivado,
   responsable: r.responsable || "",
   responsableReporte: r.responsable_reporte || "",
   responsableAlcance: r.responsable_alcance || "",
@@ -129,6 +130,7 @@ export default async function handler() {
   let enviados = 0;
 
   for (const r of proyectos) {
+    if (r.archivado) continue; // los proyectos archivados no mandan notificaciones
     const p = aApp(r);
     const a = evaluarAlerta(p); // null si no hay alerta
     if (!a) continue;

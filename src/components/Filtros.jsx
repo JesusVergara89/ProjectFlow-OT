@@ -7,7 +7,7 @@ const MESES_COBRO = mesesAtras(12);
 // ¿Hay algún filtro activo (además de la búsqueda de texto y el estado)?
 function hayFiltros(f) {
   return Boolean(
-    f.resp || f.area || f.tipo || f.cliente || f.prio || f.dinero || f.reporte || f.paso || f.detenidos || f.anticipo || f.cobradoMes
+    f.resp || f.area || f.tipo || f.cliente || f.prio || f.dinero || f.reporte || f.paso || f.detenidos || f.anticipo || f.cobradoMes || f.anticipoFiltro
   );
 }
 
@@ -71,6 +71,13 @@ export default function Filtros({ filtros, setFiltro, limpiar, vista, responsabl
         <option value="">Cobrados en: cualquier mes</option>
         {MESES_COBRO.map(ym => <option key={ym} value={ym}>Cobrados en {nombreMes(ym)}</option>)}
       </select>
+      <label className="sr" htmlFor="f-anticipo">Anticipos</label>
+      <select id="f-anticipo" value={filtros.anticipoFiltro || ""} onChange={e => setFiltro({ anticipoFiltro: e.target.value })}>
+        <option value="">Anticipos: todos los proyectos</option>
+        <option value="todos">Con anticipo (pagado o no)</option>
+        <option value="pagado">Con anticipo pagado</option>
+        <option value="nopagado">Con anticipo sin pagar</option>
+      </select>
       <label className="sr" htmlFor="f-reporte">Reporte</label>
       <select id="f-reporte" value={filtros.reporte || ""} onChange={e => setFiltro({ reporte: e.target.value })}>
         <option value="">Reporte: todos</option>
@@ -109,6 +116,11 @@ export default function Filtros({ filtros, setFiltro, limpiar, vista, responsabl
       {filtros.cobradoMes && (
         <button type="button" className="chip" onClick={() => setFiltro({ cobradoMes: null })}>
           Cobrados en {nombreMes(filtros.cobradoMes)} ✕
+        </button>
+      )}
+      {filtros.anticipoFiltro && (
+        <button type="button" className="chip" onClick={() => setFiltro({ anticipoFiltro: "" })}>
+          {filtros.anticipoFiltro === "pagado" ? "Anticipo pagado" : filtros.anticipoFiltro === "nopagado" ? "Anticipo sin pagar" : "Con anticipo"} ✕
         </button>
       )}
       {hayFiltros(filtros) && (

@@ -138,6 +138,7 @@ function Tablas({ usuario, onSalir }) {
     detenidos: false,
     anticipo: false,
     cobradoMes: null,
+    anticipoFiltro: "",
   };
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
 
@@ -186,6 +187,7 @@ function Tablas({ usuario, onSalir }) {
       // activos, cerrados o archivados). filtrar() luego los acota a anticipo > 0.
       if (filtros.anticipo) return true;
       if (filtros.cobradoMes) return true;
+      if (filtros.anticipoFiltro) return true;
       if (vista === "lista") {
         if (filtros.estado === "archivados") return p.archivado;
         if (p.archivado) return false;

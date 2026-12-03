@@ -251,6 +251,11 @@ export function filtrar(lista, f) {
       (!f.dinero || faseDinero(p) === f.dinero) &&
       (!f.anticipo || ((+p.anticipo || 0) > 0 && faseDinero(p) !== "cobrado" && (+p.anticipoMes || 0) === mesActual())) &&
       (!f.cobradoMes || (faseDinero(p) === "cobrado" && mesCobrado(p) === f.cobradoMes)) &&
+      (!f.anticipoFiltro || ((+p.anticipo || 0) > 0 && (
+        f.anticipoFiltro === "todos" ||
+        (f.anticipoFiltro === "pagado" && p.anticipoPagado) ||
+        (f.anticipoFiltro === "nopagado" && !p.anticipoPagado)
+      ))) &&
       (!f.reporte || (f.reporte === "si" ? !!p.reporteEnviado : !p.reporteEnviado)) &&
       (!f.paso || p.paso === f.paso) &&
       (!f.detenidos || detenido(p))

@@ -13,6 +13,7 @@ import Proyeccion from "./components/Proyeccion.jsx";
 import Analitica from "./components/Analitica.jsx";
 import Calendario from "./components/Calendario.jsx";
 import KpiFases from "./components/KpiFases.jsx";
+import Indicadores from "./components/Indicadores.jsx";
 import Panel from "./components/Panel.jsx";
 import PanelNuevo from "./components/PanelNuevo.jsx";
 import Login from "./components/Login.jsx";
@@ -29,6 +30,7 @@ const VISTAS = [
   ["proyeccion", "Proyección"],
   ["graficas", "Gráficas"],
   ["kpi", "KPI"],
+  ["indicadores", "Indicadores"],
   ["calendario", "Calendario"],
 ];
 const IDS_VISTA = VISTAS.map((v) => v[0]);
@@ -456,6 +458,8 @@ function Tablas({ usuario, onSalir }) {
             items={items}
             onAbrir={(id) => setPanel({ tipo: "detalle", id })}
           />
+        ) : vista === "indicadores" ? (
+          <Indicadores />
         ) : (
           <Calendario
             items={items}

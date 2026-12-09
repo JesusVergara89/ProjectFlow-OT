@@ -253,3 +253,39 @@ export function suscribir(alCambiar) {
     .subscribe();
   return () => supabase.removeChannel(canal);
 }
+
+// ===== Indicadores (PowerPoint mostrado con el visor de Office) =====
+const BUCKET_IND = "indicadores";
+const ARCHIVO_IND = "actual.pptx";
+
+// URL pública fija del archivo (no cambia aunque se reemplace el contenido).
+export function urlIndicadorBase() {
+  if (!supabase) return null;
+  const { data } = supabase.storage.from(BUCKET_IND).getPublicUrl(ARCHIVO_IND);
+  return data?.publicUrl || null;
+}
+
+// Estado actual: si hay archivo y cuándo se actualizó.
+export async function estadoIndicador() {
+  if (!supabase) return { url: null, actualizado: null };
+  const base = urlIndicadorBase();
+  try {
+    const { data, error } = await supabase.storage.from(BUCKET_IND).list("", { search: ARCHIVO_IND });
+    if (error) throw error;
+    const f = (data || []).find(x => x.name === ARCHIVO_IND);
+    return { url: f ? base : null, actualizado: f ? (f.updated_at || f.created_at || null) : null };
+  } catch {
+    return { url: base, actualizado: null };
+  }
+}
+
+// Sube/reemplaza el PowerPoint de indicadores.
+export async function subirIndicador(file) {
+  if (!supabase) throw new Error("Sin conexión a Supabase");
+  const { error } = await supabase.storage.from(BUCKET_IND).upload(ARCHIVO_IND, file, {
+    upsert: true,
+    contentType: file.type || "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  });
+  if (error) throw error;
+  return estadoIndicador();
+}
